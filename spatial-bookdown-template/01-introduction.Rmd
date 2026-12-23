@@ -1,0 +1,50 @@
+# 空间计量经济学概论 {#intro}
+
+## 学习目标
+
+- 理解空间依赖与空间异质性。
+- 区分空间探索分析与空间回归建模。
+- 理解空间计量模型为何不同于普通线性回归。
+
+## 经济学动机
+
+相邻地区的收入、住房价格或产业活动可能相互关联。空间计量经济学研究这种依赖结构以及地区间的异质性 [@anselin1988]。
+
+## 基础模型
+
+普通线性回归：
+
+\begin{equation}
+y = X\beta + \varepsilon.
+(\#eq:ols)
+\end{equation}
+
+空间滞后模型：
+
+\begin{equation}
+y = \rho Wy + X\beta + \varepsilon.
+(\#eq:sar)
+\end{equation}
+
+其中 $W$ 是空间权重矩阵，$\rho$ 表示空间相互作用强度。注意 $Wy$ 的内生性。
+
+## R 演示
+
+```{r intro-simulation}
+set.seed(2026)
+x <- rnorm(100)
+y <- 2 + 1.5*x + rnorm(100)
+fit <- lm(y ~ x)
+summary(fit)$coefficients
+plot(x, y, main = "普通线性回归示例")
+abline(fit, col = "steelblue")
+```
+
+## 课堂讨论
+
+为什么不能直接将空间滞后因变量 $Wy$ 当作普通外生解释变量进行 OLS 估计？
+
+## 习题
+
+1. 举出两个可能存在空间溢出的经济学问题。
+2. 解释空间依赖与空间异质性的区别。

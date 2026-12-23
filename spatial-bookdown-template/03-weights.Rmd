@@ -1,0 +1,78 @@
+# 空间权重矩阵：从地图到邻居关系 {#weights}
+
+## 本章实操成果
+
+完成本章，你将导出 **GeoDa 可打开的 Shapefile**，画出 Queen/Rook 邻接网络，构建行标准化权重，比较不同权重下的空间滞后。核心案例是美国俄亥俄州 Columbus 的社区犯罪率（教学演示，不作因果解释）。
+
+## 1. 为什么需要空间权重？
+
+空间权重 $W=(w_{ij})$ 将“谁影响谁”的假设变成可计算对象。二元邻接矩阵的对角线通常为零。对有邻居的地区，行标准化定义为
+
+\begin{equation}
+w_{ij}^{(r)}=\frac{w_{ij}}{\sum_jw_{ij}}.
+(\#eq:weights-row)
+\end{equation}
+
+**经济学解释**：$Wy$ 是邻近地区 $y$ 的加权平均（在行标准化且非孤立情况下）。不同 $W$ 是不同的经济联系假设，不是纯技术选项。
+
+## 2. 载入数据、画地图
+
+```{r weights-load, fig.cap="Columbus 社区犯罪率示意图"}
+source("R/setup-spatial.R", local=TRUE)
+plot(columbus["CRIME"], main="Columbus: crime rate", key.pos=4)
+```
+
+## 3. Queen 与 Rook 邻接网络
+
+```{r weights-neighbors, fig.cap="Queen（左）与 Rook（右）邻接关系"}
+xy <- sf::st_coordinates(sf::st_point_on_surface(sf::st_geometry(columbus)))
+par(mfrow=c(1,2), mar=c(2,2,3,1))
+plot(sf::st_geometry(columbus), border="grey70", main="Queen")
+plot(nb_queen, xy, add=TRUE, col="#2563eb")
+plot(sf::st_geometry(columbus), border="grey70", main="Rook")
+plot(nb_rook, xy, add=TRUE, col="#d97706")
+par(mfrow=c(1,1))
+```
+
+```{r weights-table}
+neighbor_report <- data.frame(
+  type=c("Queen","Rook"),
+  mean_neighbors=c(mean(spdep::card(nb_queen)),mean(spdep::card(nb_rook))),
+  isolated=c(sum(spdep::card(nb_queen)==0),sum(spdep::card(nb_rook)==0))
+)
+knitr::kable(neighbor_report, digits=2, caption="邻居数量与孤立地区检查")
+```
+
+## 4. 权重标准化与空间滞后
+
+```{r weights-lag}
+lw_rook <- spdep::nb2listw(nb_rook, style="W", zero.policy=TRUE)
+columbus$lag_crime_queen <- spdep::lag.listw(lw_queen, columbus$CRIME, zero.policy=TRUE)
+columbus$lag_crime_rook <- spdep::lag.listw(lw_rook, columbus$CRIME, zero.policy=TRUE)
+head(sf::st_drop_geometry(columbus)[,c("CRIME","lag_crime_queen","lag_crime_rook")])
+stopifnot(all(is.finite(columbus$lag_crime_queen)))
+```
+
+## 5. GeoDa 对照操作（可截图写入课堂报告）
+
+先执行下列导出脚本（`data/geoda/` 是自动生成的教学数据，不需下载第三方文件）。
+
+```{r geoda-export}
+dir.create("data/geoda", recursive=TRUE, showWarnings=FALSE)
+shp <- "data/geoda/columbus.shp"
+if (!file.exists(shp)) sf::st_write(columbus[,c("CRIME","INC","HOVAL")], shp, quiet=TRUE)
+cat("GeoDa 数据位置：", shp, "\n")
+```
+
+在 GeoDa 中依次：**File → Open** 选择 `columbus.shp`；**Tools → Weights Manager → Create**，选择 Queen contiguity，保存 `.gal`；重复生成 Rook `.gal`；**Space → Univariate Moran's I** 选择 `CRIME` 和 Queen 权重。GeoDa 不同版本菜单名称可能略有差异。
+
+> 核对重点：样本数量、邻接类型、孤立单元、标准化方式与置换次数。不能只比较显著性星号。
+
+## 6. 课堂任务与验收
+
+1. 截图 Queen 和 Rook 邻接网络，解释两者差异。
+2. 报告两种权重的平均邻居数与孤立单元数。
+3. 比较 `lag_crime_queen` 与 `lag_crime_rook` 的前 5 行。
+4. 在 GeoDa 生成权重文件，记录软件版本、权重名称、设置。
+
+**提交物**：一份 HTML/PDF 报告、两个权重文件、两张地图、一个包含结果与解释的表格。

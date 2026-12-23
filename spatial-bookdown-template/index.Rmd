@@ -1,0 +1,24 @@
+---
+title: "空间计量经济学：理论、方法与 R 实践"
+author: "课程讲义编写者"
+date: "`r Sys.Date()`"
+site: bookdown::bookdown_site
+documentclass: book
+bibliography: references.bib
+biblio-style: apalike
+link-citations: true
+lang: zh-CN
+---
+
+# 前言 {-}
+
+本讲义以 Luc Anselin 的空间计量思想为理论主线，结合 R 语言进行可复现教学。
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=TRUE, warning=FALSE, message=FALSE, fig.align='center', fig.width=7, fig.height=5)
+set.seed(2026)
+```
+
+## 使用说明 {-}
+
+阅读每章的理论、运行 R 代码，并完成章节习题。引用示例：[@anselin1988]。
